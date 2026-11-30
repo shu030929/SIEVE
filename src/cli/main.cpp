@@ -1,15 +1,22 @@
 
 #include <iostream>
 #include <filesystem>
+#include <vector>
+#include <memory>
+#include <algorithm>
 #include <exception>
 
-#include "models/File.hpp"
 #include "models/Repository.hpp"
+#include "models/SecurityFinding.hpp"
+#include "core/Scanner.hpp"
+#include "scanners/PasswordScanner.hpp"
+#include "scanners/SecretScanner.hpp"
 
 int main(int argc, char* argv[])
 {
     std::cout << "================================\n";
     std::cout << "          SIEVE v0.1.0\n";
+    std::cout << "      Filter before you commit.\n";
     std::cout << "================================\n";
 
     try
@@ -19,28 +26,38 @@ int main(int argc, char* argv[])
 
         Repository repository(targetPath);
 
-        std::cout << "\n[Repository Information]\n";
+        std::vector<std::unique_ptr<Scanner>> scanners;
 
-        std::cout << "Name: "
-                  << repository.getName()
-                  << '\n';
+        scanners.push_back(
+            std::make_unique<PasswordScanner>()
+        );
 
-        std::cout << "Path: "
-                  << repository.getRootPath()
-                  << '\n';
+        scanners.push_back(
+            std::make_unique<SecretScanner>()
+        );
+
+        std::vector<SecurityFinding> allFindings;
+
+        std::size_t scannedFiles = 0;
+        std::size_t skippedFiles = 0;
 
         auto paths = repository.getFilePaths();
 
-        std::cout << "Files found: "
-                  << paths.size()
-                  << '\n';
+        std::cout << "\n[Repository]\n";
+        std::cout << "Name: "
+                  << repository.getName() << '\n';
 
-        std::cout << "\n[File List]\n";
+        std::cout << "Path: "
+                  << repository.getRootPath() << '\n';
 
-        std::size_t loaded = 0;
-        std::size_t skipped = 0;
-        std::size_t totalBytes = 0;
-        std::size_t totalLines = 0;
+        std::cout << "\n[Active Scanners]\n";
+
+        for (const auto& scanner : scanners)
+        {
+            std::cout << "- "
+                      << scanner->getName()
+                      << '\n';
+        }
 
         for (const auto& path : paths)
         {
@@ -48,50 +65,76 @@ int main(int argc, char* argv[])
 
             if (!file.has_value())
             {
-                std::cout << "[SKIP] "
-                          << path.string()
-                          << '\n';
-
-                ++skipped;
+                ++skippedFiles;
                 continue;
             }
 
-            std::cout << "[FILE] "
-                      << file->getPath().string()
-                      << " | "
-                      << file->getSize()
-                      << " bytes"
-                      << " | "
-                      << file->getLineCount()
-                      << " lines\n";
+            ++scannedFiles;
 
-            ++loaded;
+            for (const auto& scanner : scanners)
+            {
+                auto findings = scanner->scan(*file);
 
-            totalBytes += file->getSize();
-            totalLines += file->getLineCount();
+                allFindings.insert(
+                    allFindings.end(),
+                    findings.begin(),
+                    findings.end()
+                );
+            }
         }
 
-        std::cout << "\n[Summary]\n";
+        std::sort(
+            allFindings.begin(),
+            allFindings.end()
+        );
 
-        std::cout << "Files loaded: "
-                  << loaded << '\n';
+        std::cout << "\n[Security Findings]\n";
+
+        if (allFindings.empty())
+        {
+            std::cout << "No security findings detected.\n";
+        }
+
+        for (const auto& finding : allFindings)
+        {
+            std::cout << "\n["
+                      << finding.getSeverityString()
+                      << "] "
+                      << finding.getRuleId()
+                      << '\n';
+
+            std::cout << "File: "
+                      << finding.getFilePath()
+                      << ":"
+                      << finding.getLineNumber()
+                      << '\n';
+
+            std::cout << "Description: "
+                      << finding.getDescription()
+                      << '\n';
+
+            std::cout << "Recommendation: "
+                      << finding.getRecommendation()
+                      << '\n';
+        }
+
+        std::cout << "\n[Scan Summary]\n";
+
+        std::cout << "Files scanned: "
+                  << scannedFiles << '\n';
 
         std::cout << "Files skipped: "
-                  << skipped << '\n';
+                  << skippedFiles << '\n';
 
-        std::cout << "Total bytes: "
-                  << totalBytes << '\n';
+        std::cout << "Total findings: "
+                  << allFindings.size() << '\n';
 
-        std::cout << "Total lines: "
-                  << totalLines << '\n';
-
-        std::cout << "\nRepository loading completed.\n";
+        std::cout << "\nScan completed.\n";
     }
     catch (const std::exception& e)
     {
         std::cerr << "[ERROR] "
-                  << e.what()
-                  << '\n';
+                  << e.what() << '\n';
 
         return 1;
     }
