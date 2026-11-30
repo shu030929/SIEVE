@@ -15,8 +15,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(sieve_core STATIC
     src/models/File.cpp
     src/models/SecurityFinding.cpp
+    src/models/Repository.cpp
 )
-
 target_include_directories(sieve_core PUBLIC
     ${PROJECT_SOURCE_DIR}/include
 )

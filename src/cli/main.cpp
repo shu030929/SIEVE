@@ -1,90 +1,99 @@
 
 #include <iostream>
-#include <vector>
-#include <algorithm>
+#include <filesystem>
+#include <exception>
 
 #include "models/File.hpp"
-#include "models/SecurityFinding.hpp"
+#include "models/Repository.hpp"
 
-int main()
+int main(int argc, char* argv[])
 {
     std::cout << "================================\n";
     std::cout << "          SIEVE v0.1.0\n";
     std::cout << "================================\n";
 
-    File file(
-        "src/config.cpp",
-        "string password = \"example123\";\n"
-    );
-
-    std::cout << "\n[File Information]\n";
-
-    std::cout << "Name: "
-              << file.getName() << '\n';
-
-    std::cout << "Extension: "
-              << file.getExtension() << '\n';
-
-    std::cout << "Size: "
-              << file.getSize() << " bytes\n";
-
-    std::cout << "Lines: "
-              << file.getLineCount() << '\n';
-
-    std::vector<SecurityFinding> findings;
-
-    findings.emplace_back(
-        "SEC-001",
-        "src/config.cpp",
-        1,
-        Severity::HIGH,
-        "Hardcoded password detected.",
-        "Use environment variables."
-    );
-
-    findings.emplace_back(
-        "CFG-001",
-        "settings.json",
-        5,
-        Severity::LOW,
-        "Debug mode enabled.",
-        "Disable debug mode in production."
-    );
-
-    findings.emplace_back(
-        "SEC-002",
-        "src/token.cpp",
-        8,
-        Severity::CRITICAL,
-        "Potential access token detected.",
-        "Revoke exposed tokens and store them securely."
-    );
-
-    std::sort(findings.begin(), findings.end());
-
-    std::cout << "\n[Security Findings]\n";
-
-    for (const auto& finding : findings)
+    try
     {
-        std::cout << "[" 
-                  << finding.getSeverityString()
-                  << "] "
-                  << finding.getRuleId()
+        std::filesystem::path targetPath =
+            argc > 1 ? argv[1] : ".";
+
+        Repository repository(targetPath);
+
+        std::cout << "\n[Repository Information]\n";
+
+        std::cout << "Name: "
+                  << repository.getName()
                   << '\n';
 
-        std::cout << "File: "
-                  << finding.getFilePath()
-                  << ":"
-                  << finding.getLineNumber()
+        std::cout << "Path: "
+                  << repository.getRootPath()
                   << '\n';
 
-        std::cout << "Description: "
-                  << finding.getDescription()
+        auto paths = repository.getFilePaths();
+
+        std::cout << "Files found: "
+                  << paths.size()
                   << '\n';
 
-        std::cout << "Recommendation: "
-                  << finding.getRecommendation()
-                  << "\n\n";
+        std::cout << "\n[File List]\n";
+
+        std::size_t loaded = 0;
+        std::size_t skipped = 0;
+        std::size_t totalBytes = 0;
+        std::size_t totalLines = 0;
+
+        for (const auto& path : paths)
+        {
+            auto file = repository.readFile(path);
+
+            if (!file.has_value())
+            {
+                std::cout << "[SKIP] "
+                          << path.string()
+                          << '\n';
+
+                ++skipped;
+                continue;
+            }
+
+            std::cout << "[FILE] "
+                      << file->getPath().string()
+                      << " | "
+                      << file->getSize()
+                      << " bytes"
+                      << " | "
+                      << file->getLineCount()
+                      << " lines\n";
+
+            ++loaded;
+
+            totalBytes += file->getSize();
+            totalLines += file->getLineCount();
+        }
+
+        std::cout << "\n[Summary]\n";
+
+        std::cout << "Files loaded: "
+                  << loaded << '\n';
+
+        std::cout << "Files skipped: "
+                  << skipped << '\n';
+
+        std::cout << "Total bytes: "
+                  << totalBytes << '\n';
+
+        std::cout << "Total lines: "
+                  << totalLines << '\n';
+
+        std::cout << "\nRepository loading completed.\n";
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << "[ERROR] "
+                  << e.what()
+                  << '\n';
+
+        return 1;
     }
 
     return 0;
