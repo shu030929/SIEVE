@@ -1,0 +1,30 @@
+# Build
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+compile_commands.json
+
+# Compiled files
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+
+# IDE
+.idea/
+.vscode/
+
+# macOS
+.DS_Store
+
+# Sensitive information
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Generated reports
+/reports/
