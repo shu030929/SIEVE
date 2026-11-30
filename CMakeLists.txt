@@ -11,12 +11,16 @@ project(
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+
 add_library(sieve_core STATIC
     src/models/File.cpp
     src/models/SecurityFinding.cpp
     src/models/Repository.cpp
+
     src/scanners/PasswordScanner.cpp
     src/scanners/SecretScanner.cpp
+    src/scanners/ConfigScanner.cpp
+    src/scanners/EntropyScanner.cpp
 )
 
 target_include_directories(sieve_core PUBLIC
