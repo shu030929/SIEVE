@@ -16,6 +16,9 @@ add_library(sieve_core STATIC
     src/models/File.cpp
     src/models/SecurityFinding.cpp
     src/models/Repository.cpp
+    src/models/ScanResult.cpp
+
+    src/core/ScanEngine.cpp
 
     src/scanners/PasswordScanner.cpp
     src/scanners/SecretScanner.cpp
