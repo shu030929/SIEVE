@@ -20,6 +20,8 @@ add_library(sieve_core STATIC
 
     src/core/ScanEngine.cpp
 
+    src/git/GitManager.cpp
+
     src/scanners/PasswordScanner.cpp
     src/scanners/SecretScanner.cpp
     src/scanners/ConfigScanner.cpp
